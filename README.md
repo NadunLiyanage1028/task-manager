@@ -1,59 +1,86 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Task Management REST API & Frontend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Task Manager web application built for Agro Ventures Digital Software Engineering Intern technical assessment (Track A – Laravel + MySQL).
 
-## About Laravel
+## Features Implemented
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- User authentication (register, login, logout) using Laravel Sanctum + API tokens
+- Full Task CRUD (create, read, update, delete) with **soft deletes**
+- Task ownership — users can only manage their own tasks
+- Filtering by status (pending, in_progress, completed)
+- Search by title or description
+- Pagination (5 tasks per page on full list, recent tasks preview on dashboard)
+- Modern browser-based frontend (HTML + Tailwind CSS + vanilla JS)
+- Dashboard: add tasks + recent tasks preview (paginated)
+- Full tasks page: search, filter, edit/delete with confirmation dialogs
+- Profile management: edit name/email/password + delete account
+- Success/error popups for better UX
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Backend: Laravel 12 + MySQL + Sanctum (API authentication)
+- Frontend: HTML + Tailwind CSS (CDN) + vanilla JavaScript (fetch API)
+- Database: MySQL
 
-## Learning Laravel
+## Setup Instructions
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+1. **Clone the repository**
+ 
+git clone https://github.com/NadunLiyanage1028/task-manager.git
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. **Install dependenciesBashcomposer install**
+composer install
 
-## Laravel Sponsors
+3. **Copy .env.example to  env**
+cp .env.example .env
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+4. **Generate app keyBashphp artisan key:generate**
+Configure database in .envCreate a MySQL database named task_manager . 
+Update .env with your MySQL credentials (blank root password is fine for local setup).
 
-### Premium Partners
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=task_manager
+DB_USERNAME=root
+DB_PASSWORD=
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+6. **Run migrations**
+php artisan migrate
 
-## Contributing
+7. **Start the server**
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+php artisan serve
 
-## Code of Conduct
+Open in browserGo to: http://127.0.0.1:8000/login.html
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Register a new account
+Login → access dashboard
 
-## Security Vulnerabilities
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+8. **Project Structure Highlights**
 
-## License
+routes/api.php: API routes (public auth + protected tasks/profile)
+app/Http/Controllers/Api/: Controllers for Auth, Tasks, User
+public/: Static frontend pages (login.html, register.html, index.html dashboard, tasks.html full list)
+.env.example: Sample environment configuration
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+9. **Assumptions & Notes**
+
+MySQL with blank root password (common on local setup)
+No email verification or password reset (kept simple per assessment scope)
+Soft deletes used for tasks (not users)
+Frontend uses localStorage for token (simple, no refresh token)
+Tailwind via CDN (no build step needed)
+Pagination limit: 5 per page on full list (recent preview on dashboard also 5)
+
+7. **Demo Video**
+
+[https://drive.google.com/drive/folders/1w_OndyZ_59pqOyvDuJRNJ6tD4b98CXQo]
+
+Author
+Nadun Liyanage
+Software Engineering Intern Applicant
+
+
+   
