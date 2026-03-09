@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Tasks - Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .modal { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-6">
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl p-8">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">All Tasks</h1>
+            <a href="/index.html" class="text-indigo-600 hover:underline font-medium">← Back to Dashboard</a>
+        </div>
+
+        <!-- Filter & Search -->
+        <div class="bg-gray-50 p-6 rounded-xl mb-8">
+            <div class="flex flex-col md:flex-row gap-4 items-end">
+                <div class="flex-1">
+                    <label class="block text-gray-700 mb-1">Search by Title</label>
+                    <input type="text" id="search" placeholder="Type at least 2 letters..." class="w-full p-3 border border-gray-300 rounded-lg">
+                </div>
+                <div class="w-full md:w-48">
+                    <label class="block text-gray-700 mb-1">Status</label>
+                    <select id="status-filter" class="w-full p-3 border border-gray-300 rounded-lg">
+                        <option value="" selected>All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <button id="filter-btn" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+                    Filter
+                </button>
+            </div>
+        </div>
+
+        <!-- Task List -->
+        <div id="task-list" class="space-y-4 min-h-[300px]"></div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="mt-8 flex justify-center gap-4"></div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="edit-task-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full">
+            <h3 class="text-2xl font-bold mb-6">Edit Task</h3>
+            <form id="edit-task-form" class="space-y-4">
+                <input type="hidden" id="edit-task-id">
+                <div>
+                    <label class="block text-gray-700 mb-1">Title</label>
+                    <input type="text" id="edit-title" class="w-full p-3 border border-gray-300 rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">Description</label>
+                    <textarea id="edit-description" class="w-full p-3 border border-gray-300 rounded-lg"></textarea>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">Status</label>
+                    <select id="edit-status" class="w-full p-3 border border-gray-300 rounded-lg">
+                        <option value="pending">Pending</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-1">Due Date</label>
+                    <input type="date" id="edit-due_date" class="w-full p-3 border border-gray-300 rounded-lg">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+                    Update Task
+                </button>
+            </form>
+            <button id="close-edit-task" class="mt-4 text-gray-600 hover:underline w-full text-center">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center">
+            <h3 class="text-2xl font-bold text-red-600 mb-4">Delete Task</h3>
+            <p class="text-gray-700 mb-6">Are you sure? This task will be soft-deleted.</p>
+            <button id="cancel-delete-task" class="bg-gray-300 text-gray-800 px-8 py-3 rounded-lg font-medium hover:bg-gray-400">
+                Cancel
+            </button>
+            <button id="confirm-delete-task" class="bg-red-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-red-700">
+                Yes, Delete
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        let token = localStorage.getItem('token');
+        let currentTaskId = null;
+
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+
+        const taskList = document.getElementById('task-list');
+        const pagination = document.getElementById('pagination');
+        const editModal = document.getElementById('edit-task-modal');
+        const deleteModal = document.getElementById('delete-confirm-modal');
+
+        // Load tasks (default: all tasks)
+        async function loadTasks(page = 1, status = '', search = '') {
+            let url = `${API_BASE}/tasks?page=${page}&per_page=5`;
+            if (status) url += `&status=${status}`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+
+            try {
+                const res = await fetch(url, {
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                if (!res.ok) throw new Error('Failed to load tasks');
+                const data = await res.json();
+
+                taskList.innerHTML = '';
+                data.data.forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-gray-50 p-5 rounded-lg border border-gray-200 shadow-sm';
+                    div.innerHTML = `
+                        <h3 class="font-semibold text-lg mb-2">${task.title}</h3>
+                        <p class="text-gray-600 mb-3">${task.description || 'No description'}</p>
+                        <div class="flex justify-between text-sm">
+                            <p><strong>Status:</strong> <span class="capitalize">${task.status}</span></p>
+                            <p><strong>Due:</strong> ${task.due_date ? new Date(task.due_date).toISOString().split('T')[0] : 'None'}</p>
+                        </div>
+                        <div class="mt-4 flex gap-4">
+                            <button onclick="openEditModal(${task.id}, '${task.title.replace(/'/g, "\\'")}', '${(task.description || '').replace(/'/g, "\\'")}', '${task.status}', '${task.due_date || ''}')" class="text-indigo-600 hover:underline">Edit</button>
+                            <button onclick="openDeleteModal(${task.id})" class="text-red-600 hover:underline">Delete</button>
+                        </div>
+                    `;
+                    taskList.appendChild(div);
+                });
+
+                // Pagination
+                pagination.innerHTML = '';
+                if (data.prev_page_url) pagination.innerHTML += `<button onclick="loadTasks(${data.current_page - 1}, '${status}', '${search}')" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Prev</button>`;
+                pagination.innerHTML += `<span class="px-4 py-2">Page ${data.current_page} of ${data.last_page}</span>`;
+                if (data.next_page_url) pagination.innerHTML += `<button onclick="loadTasks(${data.current_page + 1}, '${status}', '${search}')" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Next</button>`;
+            } catch (err) {
+                console.error('Tasks error:', err);
+                taskList.innerHTML = '<p class="text-red-600 text-center py-10">Failed to load tasks</p>';
+            }
+        }
+
+        // Real-time search (after 2 letters)
+        document.getElementById('search').addEventListener('input', (e) => {
+            const searchValue = e.target.value.trim();
+            if (searchValue.length >= 2 || searchValue.length === 0) {
+                loadTasks(1, document.getElementById('status-filter').value, searchValue);
+            }
+        });
+
+        // Filter button (manual apply)
+        document.getElementById('filter-btn').addEventListener('click', () => {
+            const status = document.getElementById('status-filter').value;
+            const search = document.getElementById('search').value.trim();
+            loadTasks(1, status, search);
+        });
+
+        // Open edit modal with confirmation
+        function openEditModal(id, title, description, status, due_date) {
+    if (confirm("Do you want to edit this task?")) {
+        currentTaskId = id;
+        document.getElementById('edit-title').value = title;
+        document.getElementById('edit-description').value = description;
+        document.getElementById('edit-status').value = status;
+        document.getElementById('edit-due_date').value = due_date ? due_date.split('T')[0] : '';
+        editModal.classList.remove('hidden');
+    }
+}
+
+        // Close edit modal
+        document.getElementById('close-edit-task').addEventListener('click', () => {
+            editModal.classList.add('hidden');
+        });
+
+        // Edit task form submit
+        document.getElementById('edit-task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('edit-title').value.trim();
+            const description = document.getElementById('edit-description').value.trim();
+            const status = document.getElementById('edit-status').value;
+            const due_date = document.getElementById('edit-due_date').value;
+
+            if (!title) {
+                alert('Title is required');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${currentTaskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ title, description, status, due_date })
+                });
+
+                if (!res.ok) throw new Error('Update failed');
+                editModal.classList.add('hidden');
+                loadTasks();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Delete modal
+        function openDeleteModal(id) {
+            currentTaskId = id;
+            deleteModal.classList.remove('hidden');
+        }
+
+        document.getElementById('cancel-delete-task').addEventListener('click', () => {
+            deleteModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-delete-task').addEventListener('click', async () => {
+            try {
+                const res = await fetch(`${API_BASE}/tasks/${currentTaskId}`, {
+                    method: 'DELETE',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                if (!res.ok) throw new Error('Delete failed');
+                deleteModal.classList.add('hidden');
+                loadTasks();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Load all tasks on page load
+        loadTasks();
+    </script>
+</body>
+</html>

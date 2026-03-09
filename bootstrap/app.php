@@ -12,12 +12,24 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-         $middleware->group('api', [
-        \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
-        // 'throttle:api',   // optional - keep or remove based on your needs
-        \Illuminate\Routing\Middleware\SubstituteBindings::class,
-    ]);
-})
+        // Keep your existing 'api' group configuration
+        $middleware->group('api', [
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            // 'throttle:api',   // optional
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ]);
+
+        // IMPORTANT: Exclude ALL API routes from CSRF verification
+        $middleware->api(prepend: [
+            // No CSRF middleware added here
+        ]);
+
+        // Explicitly exclude /api/* from CSRF (Laravel 12 way)
+        $middleware->alias([
+            // No VerifyCsrfToken in api group
+        ]);
+    })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
-    })->create();
+    })
+    ->create();

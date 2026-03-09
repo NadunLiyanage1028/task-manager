@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .modal { display: none; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-6">
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl p-8">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 flex-1 text-center">Task Manager Dashboard</h1>
+            <div class="relative">
+                <button id="settings-btn" class="text-gray-600 hover:text-gray-900 focus:outline-none">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+                <!-- Settings Dropdown -->
+                <div id="settings-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
+                    <button id="edit-profile-btn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">Edit Profile</button>
+                    <button id="delete-account-btn" class="block px-4 py-2 text-sm text-red-700 hover:bg-gray-100 w-full text-left">Delete Account</button>
+                    <button id="logout-btn" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Task Form -->
+        <div class="bg-gray-50 p-6 rounded-xl mb-8">
+            <h2 class="text-2xl font-semibold mb-4">Add New Task</h2>
+            <form id="create-form" class="space-y-4">
+                <input type="text" id="title" placeholder="Task Title" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                <textarea id="description" placeholder="Description (optional)" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <select id="status" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="pending">Pending</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                    <input type="date" id="due_date" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+                    Create Task
+                </button>
+            </form>
+        </div>
+
+        <!-- Recent Tasks Preview with Pagination (5 per page) -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-semibold">Recent Tasks</h2>
+                <a href="/tasks.html" class="text-indigo-600 hover:underline font-medium">View All Tasks →</a>
+            </div>
+            <div id="recent-tasks-list" class="space-y-4 min-h-[200px]"></div>
+            <div id="recent-pagination" class="mt-6 flex justify-center gap-4"></div>
+        </div>
+
+        <!-- Success Popup for Create Task -->
+        <div id="create-success-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
+                <h3 class="text-2xl font-bold text-green-600 mb-4">Success!</h3>
+                <p class="text-gray-700 mb-6">Task created successfully!</p>
+                <button id="close-create-success" class="bg-green-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-green-700 transition">
+                    OK
+                </button>
+            </div>
+        </div>
+
+        <!-- Edit Profile Modal -->
+        <div id="edit-profile-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl p-8 max-w-md w-full">
+                <h3 class="text-2xl font-bold mb-6">Edit Profile</h3>
+                <form id="edit-profile-form" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 mb-1">Name</label>
+                        <input type="text" id="edit-name" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">Email</label>
+                        <input type="email" id="edit-email" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">New Password (optional)</label>
+                        <input type="password" id="edit-password" placeholder="Leave blank to keep current" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">Confirm New Password</label>
+                        <input type="password" id="edit-password_confirmation" placeholder="Confirm if changing password" class="w-full p-3 border border-gray-300 rounded-lg">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-medium hover:bg-indigo-700 transition">
+                        Update Profile
+                    </button>
+                </form>
+                <button id="close-edit-modal" class="mt-4 text-gray-600 hover:underline w-full text-center">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Success Popup for Profile Update -->
+        <div id="profile-update-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
+                <h3 class="text-2xl font-bold text-green-600 mb-4">Success!</h3>
+                <p class="text-gray-700 mb-6">Account details updated successfully!</p>
+                <button id="close-profile-success" class="bg-green-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-green-700 transition">
+                    OK
+                </button>
+            </div>
+        </div>
+
+        <!-- Delete Account Confirmation -->
+        <div id="delete-account-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center">
+                <h3 class="text-2xl font-bold text-red-600 mb-4">Delete Account</h3>
+                <p class="text-gray-700 mb-6">Are you sure? This cannot be undone.</p>
+                <button id="confirm-delete" class="bg-red-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-red-700 mr-4">
+                    Yes, Delete
+                </button>
+                <button id="cancel-delete" class="bg-gray-300 text-gray-800 px-8 py-3 rounded-lg font-medium hover:bg-gray-400">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        let token = localStorage.getItem('token');
+
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+
+        // DOM elements
+        const createSuccessModal = document.getElementById('create-success-modal');
+        const closeCreateSuccess = document.getElementById('close-create-success');
+        const profileUpdateModal = document.getElementById('profile-update-modal');
+        const closeProfileSuccess = document.getElementById('close-profile-success');
+        const editProfileModal = document.getElementById('edit-profile-modal');
+        const deleteAccountModal = document.getElementById('delete-account-modal');
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsDropdown = document.getElementById('settings-dropdown');
+
+        // Toggle settings dropdown
+        settingsBtn.addEventListener('click', () => {
+            settingsDropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!settingsBtn.contains(e.target) && !settingsDropdown.contains(e.target)) {
+                settingsDropdown.classList.add('hidden');
+            }
+        });
+
+        // Close popups
+        if (closeCreateSuccess) {
+            closeCreateSuccess.addEventListener('click', () => {
+                createSuccessModal.classList.add('hidden');
+            });
+        }
+
+        if (closeProfileSuccess) {
+            closeProfileSuccess.addEventListener('click', () => {
+                profileUpdateModal.classList.add('hidden');
+            });
+        }
+
+        // Edit Profile Modal open/close
+        document.getElementById('edit-profile-btn').addEventListener('click', () => {
+            settingsDropdown.classList.add('hidden');
+            editProfileModal.classList.remove('hidden');
+        });
+
+        document.getElementById('close-edit-modal').addEventListener('click', () => {
+            editProfileModal.classList.add('hidden');
+        });
+
+        // Edit Profile Form Submit
+        document.getElementById('edit-profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('edit-name').value.trim();
+            const email = document.getElementById('edit-email').value.trim();
+            const password = document.getElementById('edit-password').value.trim();
+            const passwordConfirmation = document.getElementById('edit-password_confirmation').value.trim();
+
+            const body = {};
+            if (name) body.name = name;
+            if (email) body.email = email;
+            if (password) {
+                body.password = password;
+                body.password_confirmation = passwordConfirmation;
+            }
+
+            if (Object.keys(body).length === 0) {
+                alert('No changes to update');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/user`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json();
+                    throw new Error(errData.message || 'Update failed');
+                }
+
+                profileUpdateModal.classList.remove('hidden');
+                editProfileModal.classList.add('hidden');
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Delete Account
+        document.getElementById('delete-account-btn').addEventListener('click', () => {
+            settingsDropdown.classList.add('hidden');
+            deleteAccountModal.classList.remove('hidden');
+        });
+
+        document.getElementById('cancel-delete').addEventListener('click', () => {
+            deleteAccountModal.classList.add('hidden');
+        });
+
+        document.getElementById('confirm-delete').addEventListener('click', async () => {
+            try {
+                const res = await fetch(`${API_BASE}/user`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Delete failed');
+                localStorage.removeItem('token');
+                window.location.href = '/login.html';
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            try {
+                await fetch(`${API_BASE}/logout`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                localStorage.removeItem('token');
+                window.location.href = '/login.html';
+            } catch (err) {
+                alert('Logout failed');
+            }
+        });
+
+        // Create task with popup
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const status = document.getElementById('status').value;
+            const due_date = document.getElementById('due_date').value;
+
+            if (!title) {
+                alert('Title is required');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ title, description, status, due_date })
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json();
+                    throw new Error(errData.message || 'Failed to create task');
+                }
+
+                document.getElementById('create-form').reset();
+                createSuccessModal.classList.remove('hidden');
+                loadRecentTasks(); // Reload recent tasks preview
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        // Close create success modal
+        document.getElementById('close-create-success').addEventListener('click', () => {
+            createSuccessModal.classList.add('hidden');
+        });
+
+        // Load recent tasks (5 per page)
+        async function loadRecentTasks(page = 1) {
+            let url = `${API_BASE}/tasks?page=${page}&per_page=5`;
+            try {
+                const res = await fetch(url, {
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                console.log('Recent tasks status:', res.status);
+                if (!res.ok) {
+                    const errData = await res.json();
+                    throw new Error(errData.message || 'Failed to load recent tasks');
+                }
+                const data = await res.json();
+
+                const list = document.getElementById('recent-tasks-list');
+                list.innerHTML = '';
+                data.data.forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-gray-50 p-4 rounded-lg border border-gray-200';
+                    div.innerHTML = `
+                        <h3 class="font-semibold">${task.title}</h3>
+                        <p class="text-sm text-gray-600">${task.description || 'No description'}</p>
+                        <p class="text-sm"><strong>Status:</strong> ${task.status}</p>
+                        <p class="text-sm"><strong>Due:</strong> ${task.due_date ? new Date(task.due_date).toISOString().split('T')[0] : 'None'}</p>
+                    `;
+                    list.appendChild(div);
+                });
+
+                const pag = document.getElementById('recent-pagination');
+                pag.innerHTML = '';
+                if (data.prev_page_url) pag.innerHTML += `<button onclick="loadRecentTasks(${data.current_page - 1})" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Prev</button>`;
+                pag.innerHTML += `<span class="px-4 py-2">Page ${data.current_page} of ${data.last_page}</span>`;
+                if (data.next_page_url) pag.innerHTML += `<button onclick="loadRecentTasks(${data.current_page + 1})" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Next</button>`;
+            } catch (err) {
+                console.error('Recent tasks error:', err.message);
+            }
+        }
+
+        // Load recent tasks on page load
+        loadRecentTasks();
+    </script>
+</body>
+</html>
